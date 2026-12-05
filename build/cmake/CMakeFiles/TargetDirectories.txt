@@ -1,0 +1,3 @@
+/home/konra/INTERFEJSY/int2/build/cmake/CMakeFiles/Pokaz.dir
+/home/konra/INTERFEJSY/int2/build/cmake/CMakeFiles/edit_cache.dir
+/home/konra/INTERFEJSY/int2/build/cmake/CMakeFiles/rebuild_cache.dir

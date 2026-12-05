@@ -1,0 +1,1 @@
+/usr/bin/c++  -pthread CMakeFiles/Pokaz.dir/src/main.cpp.o CMakeFiles/Pokaz.dir/src/Okno.cpp.o CMakeFiles/Pokaz.dir/src/Konfiguracja.cpp.o -o /home/konra/INTERFEJSY/int2/build/Pokaz  -L/usr/lib/x86_64-linux-gnu -pthread -lwx_gtk3u_core-3.2 -lwx_baseu-3.2 
