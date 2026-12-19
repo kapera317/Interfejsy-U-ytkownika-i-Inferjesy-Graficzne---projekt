@@ -11,11 +11,11 @@
 Okno::Okno(const Konfiguracja& k)
 	: wxFrame(NULL, wxID_ANY, "Pokaz slajdow"), cfg(k), timer(this)
 {
-	// panel na cale okno: na nim rysujemy i on odbiera klawisze
-	// (samo okno bez kontrolek nie dostaje fokusu klawiatury)
+	
+	
 	plotno = new wxPanel(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxWANTS_CHARS);
 	plotno->SetBackgroundStyle(wxBG_STYLE_PAINT);
-	// pokaz zawsze na monitorze glownym
+	
 	unsigned nr = 0;
 	for (unsigned i = 0; i < wxDisplay::GetCount(); i++)
 		if (wxDisplay(i).IsPrimary()) nr = i;
@@ -59,7 +59,7 @@ Okno::Okno(const Konfiguracja& k)
 
 	Bind(wxEVT_TIMER, &Okno::OnTimer, this);
 	plotno->Bind(wxEVT_PAINT, &Okno::OnPaint, this);
-	Bind(wxEVT_CHAR_HOOK, &Okno::OnKey, this);   // Escape = wyjscie
+	Bind(wxEVT_CHAR_HOOK, &Okno::OnKey, this);   
 
 	double t = 0;
 	for (size_t i = 0; i < cfg.sloty.size(); i++)
@@ -81,7 +81,6 @@ void Okno::WczytajListe()
 	wxString katalog = Konfiguracja::KATALOG;
 	if (!cfg.kolejnosc.empty())
 	{
-		// kolejnosc z pliku .cfg (linie "zdjecie = ...")
 		for (auto& nazwa : cfg.kolejnosc)
 		{
 			wxString p = katalog + wxFILE_SEP_PATH + nazwa;
@@ -90,7 +89,6 @@ void Okno::WczytajListe()
 		}
 		return;
 	}
-	// brak kolejnosci w .cfg: wszystkie zdjecia z folderu alfabetycznie
 	if (!wxDirExists(katalog)) return;
 	wxArrayString pliki;
 	wxDir::GetAllFiles(katalog, &pliki, "", wxDIR_FILES);
@@ -126,7 +124,6 @@ wxImage Okno::ZrobOdbitke(const wxString& plik, int maxW, int maxH)
 
 	if (ozdobna)
 	{
-		// obraz ramki skalowany do odbitki, barwiony kolorem ramki (white = oryginalne kolory)
 		wxImage r = obrazRamki.Scale(odb.GetWidth(), odb.GetHeight(), wxIMAGE_QUALITY_HIGH);
 		for (int y = 0; y < odb.GetHeight(); y++)
 			for (int x = 0; x < odb.GetWidth(); x++)
@@ -152,7 +149,6 @@ void Okno::DodajZdjecie(double t)
 	wxString plik = zdjecia[numer % zdjecia.size()];
 	numer++;
 
-	// kolejne zdjecie trafia do kolejnego slotu
 	int s = nastepnySlot;
 	nastepnySlot = (s + 1) % cfg.sloty.size();
 	const Slot& sl = cfg.sloty[s];
@@ -169,7 +165,6 @@ void Okno::DodajZdjecie(double t)
 	if (!odb.IsOk()) return;
 	o.obraz = odb.Rotate(sl.kat * 3.14159265358979323846 / 180.0, wxPoint(odb.GetWidth() / 2, odb.GetHeight() / 2), true);
 
-	// stare zdjecie w tym slocie plynnie znika
 	for (auto& st : obiekty)
 		if (!st.znika && st.slot == o.slot)
 		{
