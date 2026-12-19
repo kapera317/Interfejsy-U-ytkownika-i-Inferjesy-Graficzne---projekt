@@ -11,11 +11,11 @@
 Okno::Okno(const Konfiguracja& k)
 	: wxFrame(NULL, wxID_ANY, "Pokaz slajdow"), cfg(k), timer(this)
 {
-	
-	
+	// panel na cale okno: na nim rysujemy i on odbiera klawisze
+	// (samo okno bez kontrolek nie dostaje fokusu klawiatury)
 	plotno = new wxPanel(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxWANTS_CHARS);
 	plotno->SetBackgroundStyle(wxBG_STYLE_PAINT);
-	
+	// pokaz zawsze na monitorze glownym
 	unsigned nr = 0;
 	for (unsigned i = 0; i < wxDisplay::GetCount(); i++)
 		if (wxDisplay(i).IsPrimary()) nr = i;
@@ -59,7 +59,7 @@ Okno::Okno(const Konfiguracja& k)
 
 	Bind(wxEVT_TIMER, &Okno::OnTimer, this);
 	plotno->Bind(wxEVT_PAINT, &Okno::OnPaint, this);
-	Bind(wxEVT_CHAR_HOOK, &Okno::OnKey, this);   
+	Bind(wxEVT_CHAR_HOOK, &Okno::OnKey, this);   // Escape = wyjscie
 
 	double t = 0;
 	for (size_t i = 0; i < cfg.sloty.size(); i++)
@@ -81,14 +81,16 @@ void Okno::WczytajListe()
 	wxString katalog = Konfiguracja::KATALOG;
 	if (!cfg.kolejnosc.empty())
 	{
-		for (auto& nazwa : cfg.kolejnosc)
+		// kolejnosc z pliku .cfg (linie "zdjecie = ...")
+		for (auto z : cfg.kolejnosc)
 		{
-			wxString p = katalog + wxFILE_SEP_PATH + nazwa;
-			if (wxFileExists(p)) zdjecia.push_back(p);
-			else cfg.bledy.Add("nie ma zdjecia: " + p);
+			z.plik = katalog + wxFILE_SEP_PATH + z.plik;
+			if (wxFileExists(z.plik)) zdjecia.push_back(z);
+			else cfg.bledy.Add("nie ma zdjecia: " + z.plik);
 		}
 		return;
 	}
+	// brak kolejnosci w .cfg: wszystkie zdjecia z folderu alfabetycznie
 	if (!wxDirExists(katalog)) return;
 	wxArrayString pliki;
 	wxDir::GetAllFiles(katalog, &pliki, "", wxDIR_FILES);
@@ -99,11 +101,13 @@ void Okno::WczytajListe()
 		wxString ext = f.GetExt().Lower();
 		if (ext != "jpg" && ext != "jpeg" && ext != "png" && ext != "bmp") continue;
 		if (!cfg.tlo.empty() && f.GetFullName() == wxFileName(cfg.tlo).GetFullName()) continue;
-		zdjecia.push_back(p);
+		Zdjecie z;
+		z.plik = p;
+		zdjecia.push_back(z);
 	}
 }
 
-wxImage Okno::ZrobOdbitke(const wxString& plik, int maxW, int maxH)
+wxImage Okno::ZrobOdbitke(const wxString& plik, int maxW, int maxH, const wxString& podpis)
 {
 	wxImage zdj;
 	if (!zdj.LoadFile(plik)) return wxImage();
@@ -124,6 +128,7 @@ wxImage Okno::ZrobOdbitke(const wxString& plik, int maxW, int maxH)
 
 	if (ozdobna)
 	{
+		// obraz ramki skalowany do odbitki, barwiony kolorem ramki (white = oryginalne kolory)
 		wxImage r = obrazRamki.Scale(odb.GetWidth(), odb.GetHeight(), wxIMAGE_QUALITY_HIGH);
 		for (int y = 0; y < odb.GetHeight(); y++)
 			for (int x = 0; x < odb.GetWidth(); x++)
@@ -140,15 +145,62 @@ wxImage Okno::ZrobOdbitke(const wxString& plik, int maxW, int maxH)
 					kb * a + odb.GetBlue(x, y) * (1 - a));
 			}
 	}
+	if (!podpis.empty()) RysujPodpis(odb, podpis, b, w, h, dol);
 	odb.InitAlpha();
 	return odb;
 }
 
+// podpis: na dolnym pasku polaroidu, w pozostalych przypadkach na polprzezroczystym
+// pasku u dolu zdjecia
+void Okno::RysujPodpis(wxImage& odb, const wxString& podpis, int b, int w, int h, int dol)
+{
+	bool polaroid = cfg.ramka && cfg.typRamki == "polaroid";
+	wxBitmap bmp(odb);
+	wxMemoryDC dc(bmp);
+	wxGraphicsContext* gc = wxGraphicsContext::Create(dc);
+	if (!gc) return;
+
+	// wysokosc czcionki: wedlug paska polaroidu albo wysokosci zdjecia
+	int rozmiar = polaroid ? int(dol * 0.45) : std::min(h / 12, H / 40);
+	rozmiar = std::max(10, rozmiar);
+	double tw = 0, th = 0;
+	for (;;)
+	{
+		gc->SetFont(wxFont(wxFontInfo(wxSize(0, rozmiar)).Family(wxFONTFAMILY_SWISS)), *wxBLACK);
+		gc->GetTextExtent(podpis, &tw, &th);
+		if (tw <= w - 10 || rozmiar <= 8) break;   // za dlugi tekst -> mniejsza czcionka
+		rozmiar--;
+	}
+
+	if (polaroid)
+	{
+		// ciemny tekst na jasnej ramce, jasny na ciemnej
+		wxColour k = cfg.kolorRamki;
+		double jasnosc = 0.299 * k.Red() + 0.587 * k.Green() + 0.114 * k.Blue();
+		wxColour kolorTekstu = jasnosc > 140 ? wxColour(40, 40, 40) : wxColour(245, 245, 245);
+		gc->SetFont(wxFont(wxFontInfo(wxSize(0, rozmiar)).Family(wxFONTFAMILY_SWISS)), kolorTekstu);
+		gc->DrawText(podpis, (odb.GetWidth() - tw) / 2, b + h + (dol - th) / 2);
+	}
+	else
+	{
+		double pasek = th * 1.6;
+		gc->SetBrush(wxBrush(wxColour(0, 0, 0, 140)));
+		gc->SetPen(*wxTRANSPARENT_PEN);
+		gc->DrawRectangle(b, b + h - pasek, w, pasek);
+		gc->SetFont(wxFont(wxFontInfo(wxSize(0, rozmiar)).Family(wxFONTFAMILY_SWISS)), *wxWHITE);
+		gc->DrawText(podpis, (odb.GetWidth() - tw) / 2, b + h - pasek + (pasek - th) / 2);
+	}
+	delete gc;
+	dc.SelectObject(wxNullBitmap);
+	odb = bmp.ConvertToImage();
+}
+
 void Okno::DodajZdjecie(double t)
 {
-	wxString plik = zdjecia[numer % zdjecia.size()];
+	const Zdjecie& zdj = zdjecia[numer % zdjecia.size()];
 	numer++;
 
+	// kolejne zdjecie trafia do kolejnego slotu
 	int s = nastepnySlot;
 	nastepnySlot = (s + 1) % cfg.sloty.size();
 	const Slot& sl = cfg.sloty[s];
@@ -161,10 +213,11 @@ void Okno::DodajZdjecie(double t)
 	o.y = int(sl.y * H);
 	o.slot = s;
 
-	wxImage odb = ZrobOdbitke(plik, int(sl.w * W), int(sl.h * H));
+	wxImage odb = ZrobOdbitke(zdj.plik, int(sl.w * W), int(sl.h * H), zdj.podpis);
 	if (!odb.IsOk()) return;
 	o.obraz = odb.Rotate(sl.kat * 3.14159265358979323846 / 180.0, wxPoint(odb.GetWidth() / 2, odb.GetHeight() / 2), true);
 
+	// stare zdjecie w tym slocie plynnie znika
 	for (auto& st : obiekty)
 		if (!st.znika && st.slot == o.slot)
 		{

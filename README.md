@@ -32,12 +32,12 @@ są wypisywane w okienku przy starcie programu.
 
 | klucz | przykład | znaczenie |
 |---|---|---|
-| slot | 0.22 0.30 0.32 0.45 -6 | środek x, y, szer., wys. (ułamki ekranu), kąt w stopniach |
+| slot | 0.22 0.30 0.32 0.45 -6 | środek x, y, szer., wys. (ułamki ekranu), kąt w stopniach; szer./wys./kąt można pominąć (domyślnie 0.30, 0.40, 0) |
 | tlo | zasoby/tlo_stol.jpg | obraz tła (bez tej linii – jednolite ciemne tło) |
 | ramka | tak / nie | czy zdjęcia mają ramkę |
 | typ_ramki | polaroid / ozdobna | polaroid (szeroki dół) albo obraz `zasoby/ramka_ozdobna.png` |
 | kolor_ramki | red / green / blue / black / white | kolor ramki (ozdobna: barwienie, white = oryginał) |
-| zdjecie | 03_jezioro.jpg | kolejność pokazu – jedna linia na zdjęcie; brak linii = wszystkie alfabetycznie |
+| zdjecie | 04_las.jpg ; 3 ; Las | plik ; numer w kolejności ; podpis (numer i podpis opcjonalne); brak linii = wszystkie alfabetycznie |
 
 Stałe w kodzie (`Konfiguracja.h`): zmiana zdjęcia co 2.5 s, przejście 1 s, folder `zdjecia`,
 szerokość ramki 15 px (polaroid, dół ×4) / 40 px (ozdobna), pokaz na monitorze głównym.
@@ -46,5 +46,4 @@ szerokość ramki 15 px (polaroid, dół ×4) / 40 px (ozdobna), pokaz na monito
 - [ ] `doc/dokumentacja.tex`: imiona zamiast „Imię Nazwisko” (linie 17, 28, 30, 137, 140), godziny w tabeli.
 - [ ] Sprawdzić zdanie o Visual Studio (linia ~127).
 - [ ] Zbudować i sprawdzić w Visual Studio.
-- [ ] `doc/dokumentacja.tex`: zaktualizować opis konfiguracji (tryby, podpisy i klucze RGB zostały usunięte).
 - Znane ograniczenie: ramka ozdobna jest rozciągana (opisane w dokumentacji).

@@ -2,6 +2,8 @@
 #include <wx/textfile.h>
 #include <wx/tokenzr.h>
 #include <wx/filefn.h>
+#include <algorithm>
+#include <climits>
 
 const wxString Konfiguracja::KATALOG = "zdjecia";
 const wxString Konfiguracja::PLIK_RAMKI = "zasoby/ramka_ozdobna.png";
@@ -40,17 +42,17 @@ bool Konfiguracja::Wczytaj(const wxString& nazwa)
 
 		if (klucz == "slot")
 		{
-			Slot s = { 0.5, 0.5, 0.3, 0.3, 0 };
+			// x y sa wymagane, szerokosc / wysokosc / kat moga zostac pominiete
+			Slot s = { 0.5, 0.5, SLOT_SZER, SLOT_WYS, SLOT_KAT };
+			double* pola[5] = { &s.x, &s.y, &s.w, &s.h, &s.kat };
 			wxStringTokenizer t(wartosc, " \t");
-			bool dobrze = t.CountTokens() == 5;
-			dobrze = dobrze && t.GetNextToken().ToCDouble(&s.x);
-			dobrze = dobrze && t.GetNextToken().ToCDouble(&s.y);
-			dobrze = dobrze && t.GetNextToken().ToCDouble(&s.w);
-			dobrze = dobrze && t.GetNextToken().ToCDouble(&s.h);
-			dobrze = dobrze && t.GetNextToken().ToCDouble(&s.kat);
+			size_t ile = t.CountTokens();
+			bool dobrze = ile >= 2 && ile <= 5;
+			for (size_t k = 0; dobrze && k < ile; k++)
+				dobrze = t.GetNextToken().ToCDouble(pola[k]);
 			dobrze = dobrze && s.w > 0 && s.h > 0;
 			if (dobrze) sloty.push_back(s);
-			else bledy.Add(nrLinii + "slot wymaga 5 liczb: x y szer wys kat (" + wartosc + ")");
+			else bledy.Add(nrLinii + "slot wymaga od 2 do 5 liczb: x y [szer] [wys] [kat] (" + wartosc + ")");
 		}
 		else if (klucz == "tlo") tlo = wartosc;
 		else if (klucz == "ramka")
@@ -73,10 +75,29 @@ bool Konfiguracja::Wczytaj(const wxString& nazwa)
 		}
 		else if (klucz == "zdjecie")
 		{
-			if (!wartosc.empty()) kolejnosc.push_back(wartosc);
+			// zdjecie = plik ; numer ; podpis   (numer i podpis mozna pominac)
+			Zdjecie z;
+			z.plik = wartosc.BeforeFirst(';').Trim();
+			wxString reszta = wartosc.AfterFirst(';');
+			wxString nr = reszta.BeforeFirst(';').Trim().Trim(false);
+			z.podpis = reszta.AfterFirst(';').Trim().Trim(false);
+			if (z.plik.empty())
+				bledy.Add(nrLinii + "brak nazwy pliku zdjecia");
+			else if (!nr.empty() && (!nr.ToLong(&z.kolejnosc) || z.kolejnosc < 1))
+				bledy.Add(nrLinii + "numer kolejnosci musi byc liczba od 1 (" + nr + ")");
+			else
+				kolejnosc.push_back(z);
 		}
 		else bledy.Add(nrLinii + "nieznana opcja \"" + klucz + "\"");
 	}
+
+	// zdjecia z numerem rosnaco, zdjecia bez numeru na koncu (w kolejnosci linii)
+	std::stable_sort(kolejnosc.begin(), kolejnosc.end(), [](const Zdjecie& a, const Zdjecie& b)
+		{
+			long ka = a.kolejnosc > 0 ? a.kolejnosc : LONG_MAX;
+			long kb = b.kolejnosc > 0 ? b.kolejnosc : LONG_MAX;
+			return ka < kb;
+		});
 
 	if (sloty.empty())
 	{
