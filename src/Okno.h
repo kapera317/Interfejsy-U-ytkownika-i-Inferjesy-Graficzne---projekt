@@ -21,11 +21,12 @@ public:
 
 private:
 	Konfiguracja cfg;
-	std::vector<Pozycja> zdjecia;
+	std::vector<wxString> zdjecia;
 	size_t numer = 0;
 	int nastepnySlot = 0;
 	std::vector<Obiekt> obiekty;
 	wxImage tloObraz;
+	wxImage obrazRamki;
 	wxBitmap klatka;
 	wxTimer timer;
 	wxStopWatch zegar;
@@ -34,7 +35,7 @@ private:
 
 	void WczytajListe();
 	void DodajZdjecie(double t);
-	wxImage ZrobOdbitke(const wxString& plik, int maxW, int maxH, const wxString& podpis);
+	wxImage ZrobOdbitke(const wxString& plik, int maxW, int maxH);
 	void Rysuj(double t);
 	void Nakladaj(wxImage& cel, const wxImage& obraz, int cx, int cy, double alfa);
 

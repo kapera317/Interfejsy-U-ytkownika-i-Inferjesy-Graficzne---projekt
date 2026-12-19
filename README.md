@@ -2,9 +2,9 @@
 
 ## Struktura
 - `src/` – `main.cpp`, `Konfiguracja.h/.cpp`, `Okno.h/.cpp`
-- `demo/zdjecia/` – 8 zdjęć + `pokaz.cfg` (katalog uruchomienia)
+- `demo/zdjecia/` – 8 zdjęć + kopia `pokaz.cfg`
 - `demo/zasoby/` – `tlo_stol.jpg`, `ramka_ozdobna.png`
-- `demo/konfiguracje/` – `losowy.cfg`, `lista.cfg`, `ramka.cfg`
+- `demo/konfiguracje/` – `ozdobna.cfg`, `stol.cfg`, `bez_ramki.cfg`
 - `doc/` – `dokumentacja.tex`, `dokumentacja.pdf`, `rysunki/`
 
 ## Kompilacja (Linux)
@@ -17,46 +17,34 @@ Visual Studio: pliki z `src/` dodać do projektu wxWidgets, C++17.
 ## Uruchomienie – katalog `build/`
 ```
 build/
-├── Pokaz            program
+├── Pokaz            program (Linux; na Windowsie skompiluj w Visual Studio)
 ├── pokaz.cfg        główna konfiguracja – opis każdej opcji w komentarzach
-├── konfiguracje/    losowy.cfg, lista.cfg, ramka.cfg
+├── konfiguracje/    ozdobna.cfg, stol.cfg, bez_ramki.cfg
 ├── zdjecia/         zdjęcia do pokazu
-├── zasoby/          tło i ramka ozdobna
-└── cmake/           pliki kompilacji (nie ruszać)
+└── zasoby/          tło i ramka ozdobna
 ```
-W katalogu `build`: `./Pokaz` albo `./Pokaz konfiguracje/ramka.cfg`. Wyjście: Esc.
+W katalogu `build`: `./Pokaz` albo `./Pokaz konfiguracje/ozdobna.cfg`. Wyjście: Esc.
 Ścieżki w plikach `.cfg` liczone są od katalogu uruchomienia.
 
 ## Klucze `pokaz.cfg`
-Komentarze: linie od `#`. Wczytywane tylko przy starcie.
+Komentarze: linie od `#`. Wczytywane tylko przy starcie. Błędne lub nieznane opcje
+są wypisywane w okienku przy starcie programu.
 
 | klucz | przykład | znaczenie |
 |---|---|---|
-| interwal | 2.5 | co ile sekund zmiana zdjęcia |
-| przejscie | 1.0 | czas przejścia (s) |
-| tryb | sloty / lista / losowy | tryb pokazu |
-| tlo | tlo.jpg | plik tła |
-| kolor_tla | 40 35 30 | kolor tła (R G B) |
-| ramka | brak / zwykla / polaroid / plik | rodzaj ramki |
-| kolor_ramki | 250 250 245 | kolor ramki (`plik`: barwienie, 255 255 255 = bez zmian) |
-| szerokosc_ramki | 15 | grubość ramki w px (polaroid: dół ×4) |
-| plik_ramki | ../zasoby/ramka_ozdobna.png | obraz ramki dla `ramka = plik` |
-| katalog | zdjecia | folder ze zdjęciami (puste = katalog uruchomienia) |
-| maks_zdjec | 7 | tryb losowy: maks. liczba zdjęć |
-| monitor | 1 | numer monitora (0 = główny) |
-| slot | 0.22 0.30 0.32 0.45 -6 | środek x, y, szer., wys. (ułamki ekranu), kąt |
-| zdjecie | a.jpg ; 1 ; Podpis | tryb lista: plik ; slot ; podpis |
+| slot | 0.22 0.30 0.32 0.45 -6 | środek x, y, szer., wys. (ułamki ekranu), kąt w stopniach |
+| tlo | zasoby/tlo_stol.jpg | obraz tła (bez tej linii – jednolite ciemne tło) |
+| ramka | tak / nie | czy zdjęcia mają ramkę |
+| typ_ramki | polaroid / ozdobna | polaroid (szeroki dół) albo obraz `zasoby/ramka_ozdobna.png` |
+| kolor_ramki | red / green / blue / black / white | kolor ramki (ozdobna: barwienie, white = oryginał) |
+| zdjecie | 03_jezioro.jpg | kolejność pokazu – jedna linia na zdjęcie; brak linii = wszystkie alfabetycznie |
 
-Ramka ozdobna w `pokaz.cfg`:
-```
-ramka = plik
-plik_ramki = ../zasoby/ramka_ozdobna.png
-szerokosc_ramki = 40
-kolor_ramki = 255 255 255
-```
+Stałe w kodzie (`Konfiguracja.h`): zmiana zdjęcia co 2.5 s, przejście 1 s, folder `zdjecia`,
+szerokość ramki 15 px (polaroid, dół ×4) / 40 px (ozdobna), pokaz na monitorze głównym.
 
 ## Do zrobienia
 - [ ] `doc/dokumentacja.tex`: imiona zamiast „Imię Nazwisko” (linie 17, 28, 30, 137, 140), godziny w tabeli.
 - [ ] Sprawdzić zdanie o Visual Studio (linia ~127).
 - [ ] Zbudować i sprawdzić w Visual Studio.
-- Znane ograniczenie: ramka z pliku jest rozciągana (opisane w dokumentacji).
+- [ ] `doc/dokumentacja.tex`: zaktualizować opis konfiguracji (tryby, podpisy i klucze RGB zostały usunięte).
+- Znane ograniczenie: ramka ozdobna jest rozciągana (opisane w dokumentacji).

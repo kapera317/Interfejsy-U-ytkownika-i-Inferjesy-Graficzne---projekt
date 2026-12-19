@@ -3,14 +3,20 @@
 #include <wx/tokenzr.h>
 #include <wx/filefn.h>
 
-static wxColour CzytajKolor(const wxString& s)
+const wxString Konfiguracja::KATALOG = "zdjecia";
+const wxString Konfiguracja::PLIK_RAMKI = "zasoby/ramka_ozdobna.png";
+const wxColour Konfiguracja::KOLOR_TLA = wxColour(40, 35, 30);
+
+static bool CzytajKolor(wxString s, wxColour& kolor)
 {
-	long r = 0, g = 0, b = 0;
-	wxStringTokenizer t(s, " ");
-	t.GetNextToken().ToLong(&r);
-	t.GetNextToken().ToLong(&g);
-	t.GetNextToken().ToLong(&b);
-	return wxColour(r, g, b);
+	s.MakeLower();
+	if (s == "red") kolor = wxColour(220, 30, 30);
+	else if (s == "green") kolor = wxColour(30, 160, 60);
+	else if (s == "blue") kolor = wxColour(30, 70, 200);
+	else if (s == "black") kolor = wxColour(20, 20, 20);
+	else if (s == "white") kolor = wxColour(255, 255, 255);
+	else return false;
+	return true;
 }
 
 bool Konfiguracja::Wczytaj(const wxString& nazwa)
@@ -23,43 +29,53 @@ bool Konfiguracja::Wczytaj(const wxString& nazwa)
 		wxString linia = plik.GetLine(i).Trim().Trim(false);
 		if (linia.empty() || linia[0] == '#') continue;
 
-		wxString klucz = linia.BeforeFirst('=').Trim();
-		wxString wartosc = linia.AfterFirst('=').Trim(false);
+		wxString nrLinii = wxString::Format("linia %d: ", (int)(i + 1));
+		if (!linia.Contains("="))
+		{
+			bledy.Add(nrLinii + "brak znaku = (" + linia + ")");
+			continue;
+		}
+		wxString klucz = linia.BeforeFirst('=').Trim().Lower();
+		wxString wartosc = linia.AfterFirst('=').Trim().Trim(false);
 
-		if (klucz == "interwal") wartosc.ToCDouble(&interwal);
-		else if (klucz == "przejscie") wartosc.ToCDouble(&przejscie);
-		else if (klucz == "tryb") tryb = wartosc;
-		else if (klucz == "katalog") katalog = wartosc;
-		else if (klucz == "tlo") tlo = wartosc;
-		else if (klucz == "kolor_tla") kolorTla = CzytajKolor(wartosc);
-		else if (klucz == "ramka") ramka = wartosc;
-		else if (klucz == "kolor_ramki") kolorRamki = CzytajKolor(wartosc);
-		else if (klucz == "plik_ramki") plikRamki = wartosc;
-		else if (klucz == "szerokosc_ramki") { long v; if (wartosc.ToLong(&v)) szerokoscRamki = v; }
-		else if (klucz == "maks_zdjec") { long v; if (wartosc.ToLong(&v)) maksZdjec = v; }
-		else if (klucz == "monitor") { long v; if (wartosc.ToLong(&v)) monitor = v; }
-		else if (klucz == "slot")
+		if (klucz == "slot")
 		{
 			Slot s = { 0.5, 0.5, 0.3, 0.3, 0 };
-			wxStringTokenizer t(wartosc, " ");
-			t.GetNextToken().ToCDouble(&s.x);
-			t.GetNextToken().ToCDouble(&s.y);
-			t.GetNextToken().ToCDouble(&s.w);
-			t.GetNextToken().ToCDouble(&s.h);
-			t.GetNextToken().ToCDouble(&s.kat);
-			sloty.push_back(s);
+			wxStringTokenizer t(wartosc, " \t");
+			bool dobrze = t.CountTokens() == 5;
+			dobrze = dobrze && t.GetNextToken().ToCDouble(&s.x);
+			dobrze = dobrze && t.GetNextToken().ToCDouble(&s.y);
+			dobrze = dobrze && t.GetNextToken().ToCDouble(&s.w);
+			dobrze = dobrze && t.GetNextToken().ToCDouble(&s.h);
+			dobrze = dobrze && t.GetNextToken().ToCDouble(&s.kat);
+			dobrze = dobrze && s.w > 0 && s.h > 0;
+			if (dobrze) sloty.push_back(s);
+			else bledy.Add(nrLinii + "slot wymaga 5 liczb: x y szer wys kat (" + wartosc + ")");
+		}
+		else if (klucz == "tlo") tlo = wartosc;
+		else if (klucz == "ramka")
+		{
+			wxString w = wartosc.Lower();
+			if (w == "tak") ramka = true;
+			else if (w == "nie") ramka = false;
+			else bledy.Add(nrLinii + "ramka = tak albo nie (" + wartosc + ")");
+		}
+		else if (klucz == "typ_ramki")
+		{
+			wxString w = wartosc.Lower();
+			if (w == "polaroid" || w == "ozdobna") typRamki = w;
+			else bledy.Add(nrLinii + "typ_ramki = polaroid albo ozdobna (" + wartosc + ")");
+		}
+		else if (klucz == "kolor_ramki")
+		{
+			if (!CzytajKolor(wartosc, kolorRamki))
+				bledy.Add(nrLinii + "kolor_ramki = red, green, blue, black albo white (" + wartosc + ")");
 		}
 		else if (klucz == "zdjecie")
 		{
-			Pozycja p;
-			p.plik = wartosc.BeforeFirst(';').Trim();
-			wxString reszta = wartosc.AfterFirst(';');
-			long nr = 0;
-			reszta.BeforeFirst(';').Trim().Trim(false).ToLong(&nr);
-			p.slot = nr - 1;
-			p.podpis = reszta.AfterFirst(';').Trim().Trim(false);
-			lista.push_back(p);
+			if (!wartosc.empty()) kolejnosc.push_back(wartosc);
 		}
+		else bledy.Add(nrLinii + "nieznana opcja \"" + klucz + "\"");
 	}
 
 	if (sloty.empty())
