@@ -68,6 +68,7 @@ Okno::Okno(const Konfiguracja& k)
 		t += 0.3;
 	}
 	ostatniaZmiana = 0;
+	zegar.Start();
 	ShowFullScreen(true);
 	Raise();
 	plotno->SetFocus();
