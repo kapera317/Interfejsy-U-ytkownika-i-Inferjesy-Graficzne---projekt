@@ -217,7 +217,8 @@ void Okno::DodajZdjecie(double t)
 	wxImage odb = ZrobOdbitke(zdj.plik, int(sl.w * W), int(sl.h * H), zdj.podpis);
 	if (!odb.IsOk()) return;
 	o.obraz = odb.Rotate(sl.kat * 3.14159265358979323846 / 180.0, wxPoint(odb.GetWidth() / 2, odb.GetHeight() / 2), true);
-
+	t = zegar.Time()/1000.0;
+	o.start = t;
 	// stare zdjecie w tym slocie plynnie znika
 	for (auto& st : obiekty)
 		if (!st.znika && st.slot == o.slot)
