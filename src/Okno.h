@@ -31,6 +31,8 @@ private:
 	wxBitmap klatka;
 	wxTimer timer;
 	wxStopWatch zegar;
+	long poprzedniTick = 0;      // odczyt zegara (ms) przy poprzednim wywolaniu OnTimer
+	double czas = 0;             // czas pokazu (s) - z niego licza sie przejscia
 	double ostatniaZmiana = 0;
 	int W = 0, H = 0;
 

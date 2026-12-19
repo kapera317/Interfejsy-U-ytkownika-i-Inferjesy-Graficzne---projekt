@@ -68,11 +68,14 @@ Okno::Okno(const Konfiguracja& k)
 		t += 0.3;
 	}
 	ostatniaZmiana = 0;
-	zegar.Start();
+	czas = 0;
 	ShowFullScreen(true);
 	Raise();
 	plotno->SetFocus();
 	Rysuj(0);
+	// zegar liczy od zera dopiero teraz, gdy wszystko jest gotowe
+	zegar.Start();
+	poprzedniTick = 0;
 	timer.Start(30);
 	ok = true;
 }
@@ -217,8 +220,7 @@ void Okno::DodajZdjecie(double t)
 	wxImage odb = ZrobOdbitke(zdj.plik, int(sl.w * W), int(sl.h * H), zdj.podpis);
 	if (!odb.IsOk()) return;
 	o.obraz = odb.Rotate(sl.kat * 3.14159265358979323846 / 180.0, wxPoint(odb.GetWidth() / 2, odb.GetHeight() / 2), true);
-	t = zegar.Time()/1000.0;
-	o.start = t;
+
 	// stare zdjecie w tym slocie plynnie znika
 	for (auto& st : obiekty)
 		if (!st.znika && st.slot == o.slot)
@@ -270,11 +272,21 @@ void Okno::Rysuj(double t)
 
 void Okno::OnTimer(wxTimerEvent& e)
 {
-	double t = zegar.Time() / 1000.0;
+	// Czas pokazu rosnie o czas, ktory minal od poprzedniej klatki, ale najwyzej o
+	// MAKS_KROK. Gdy program na chwile stanie (wczytywanie duzego zdjecia, wolna
+	// klatka), przejscie nie "przeskakuje" - jest kontynuowane od miejsca, w ktorym bylo.
+	const double MAKS_KROK = 0.05;
+	long teraz = zegar.Time();
+	czas += std::min((teraz - poprzedniTick) / 1000.0, MAKS_KROK);
+	poprzedniTick = teraz;
+	double t = czas;
+
 	if (t - ostatniaZmiana >= Konfiguracja::INTERWAL)
 	{
 		DodajZdjecie(t);
 		ostatniaZmiana = t;
+		// czas wczytywania nowego zdjecia nie jest wliczany do przejscia
+		poprzedniTick = zegar.Time();
 	}
 
 	bool animacja = false;
