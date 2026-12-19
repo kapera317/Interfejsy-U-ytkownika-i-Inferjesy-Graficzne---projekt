@@ -11,7 +11,10 @@
 Okno::Okno(const Konfiguracja& k)
 	: wxFrame(NULL, wxID_ANY, "Pokaz slajdow"), cfg(k), timer(this)
 {
-	SetBackgroundStyle(wxBG_STYLE_PAINT);
+	// panel na cale okno: na nim rysujemy i on odbiera klawisze
+	// (samo okno bez kontrolek nie dostaje fokusu klawiatury)
+	plotno = new wxPanel(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxWANTS_CHARS);
+	plotno->SetBackgroundStyle(wxBG_STYLE_PAINT);
 	// pokaz zawsze na monitorze glownym
 	unsigned nr = 0;
 	for (unsigned i = 0; i < wxDisplay::GetCount(); i++)
@@ -55,8 +58,8 @@ Okno::Okno(const Konfiguracja& k)
 	}
 
 	Bind(wxEVT_TIMER, &Okno::OnTimer, this);
-	Bind(wxEVT_PAINT, &Okno::OnPaint, this);
-	Bind(wxEVT_CHAR_HOOK, &Okno::OnKey, this);
+	plotno->Bind(wxEVT_PAINT, &Okno::OnPaint, this);
+	Bind(wxEVT_CHAR_HOOK, &Okno::OnKey, this);   // Escape = wyjscie
 
 	double t = 0;
 	for (size_t i = 0; i < cfg.sloty.size(); i++)
@@ -66,6 +69,8 @@ Okno::Okno(const Konfiguracja& k)
 	}
 	ostatniaZmiana = 0;
 	ShowFullScreen(true);
+	Raise();
+	plotno->SetFocus();
 	Rysuj(0);
 	timer.Start(30);
 	ok = true;
@@ -210,7 +215,7 @@ void Okno::Rysuj(double t)
 		Nakladaj(obraz, o.obraz, o.x, o.y, alfa);
 	}
 	klatka = wxBitmap(obraz);
-	Refresh(false);
+	plotno->Refresh(false);
 }
 
 void Okno::OnTimer(wxTimerEvent& e)
@@ -234,7 +239,7 @@ void Okno::OnTimer(wxTimerEvent& e)
 
 void Okno::OnPaint(wxPaintEvent& e)
 {
-	wxAutoBufferedPaintDC dc(this);
+	wxAutoBufferedPaintDC dc(plotno);
 	if (klatka.IsOk()) dc.DrawBitmap(klatka, 0, 0);
 }
 

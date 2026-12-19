@@ -27,6 +27,7 @@ private:
 	std::vector<Obiekt> obiekty;
 	wxImage tloObraz;
 	wxImage obrazRamki;
+	wxPanel* plotno = nullptr;
 	wxBitmap klatka;
 	wxTimer timer;
 	wxStopWatch zegar;
